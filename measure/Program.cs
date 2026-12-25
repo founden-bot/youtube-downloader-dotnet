@@ -1,0 +1,70 @@
+// What YoutubeExplode and this package bring home from this machine: eight public videos, the first 200 KB of each file.
+// Run by hand on cloud servers (.github/workflows/measure.yml). Without a Suprsonic key the last row is left out.
+using YoutubeExplode.Videos.Streams;
+
+string[] videos = ["jNQXAC9IVRw", "aqz-KE-bpKQ", "dQw4w9WgXcQ", "k5Z7sFwFF7Q", "UF8uR6Z6KLc", "arj7oStGLkU", "YE7VzlLtp-4", "LXb3EKWsInQ"];
+
+static async Task Begins(Stream stream, CancellationToken stop)
+{
+    var buffer = new byte[200_000];
+    if (await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, stop) == 0)
+        throw new InvalidDataException("an empty file");
+}
+
+// The lines of its README: the stream with picture and sound, the best there is.
+static async Task YoutubeExplodes(string id, CancellationToken stop)
+{
+    using var youtube = new YoutubeExplode.YoutubeClient();
+    var manifest = await youtube.Videos.Streams.GetManifestAsync(id, stop);
+    var stream = manifest.GetMuxedStreams().TryGetWithHighestVideoQuality() ?? throw new InvalidDataException("no stream with picture and sound");
+    await using var file = await youtube.Videos.Streams.GetAsync(stream, stop);
+    await Begins(file, stop);
+}
+
+static async Task Ours(string id, CancellationToken stop)
+{
+    using var youtube = new Suprsonic.YoutubeDownloader.YoutubeClient();
+    var manifest = await youtube.Videos.Streams.GetManifestAsync(id, stop);
+    await using var file = await youtube.Videos.Streams.GetAsync(manifest.GetMuxedStreams().First(), stop); // 720p
+    await Begins(file, stop);
+}
+
+static string Version(Type type) => type.Assembly.GetName().Version!.ToString(3);
+
+var rows = new List<(string Name, Func<string, CancellationToken, Task> Get, bool Together)>
+{
+    ($"YoutubeExplode {Version(typeof(YoutubeExplode.YoutubeClient))}, a file with picture and sound", YoutubeExplodes, false), // one after another, as gently as can be
+};
+if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SUPRSONIC_API_KEY")))
+    rows.Add(($"Suprsonic.YoutubeDownloader {Version(typeof(Suprsonic.YoutubeDownloader.YoutubeClient))}, a file with picture and sound", Ours, true));
+
+var summary = "| Library | Arrived |\n|---|---|\n";
+foreach (var (name, get, together) in rows)
+{
+    async Task<string?> Try(string id)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(together ? 3 : 1));
+        try
+        {
+            await get(id, limit.Token);
+            return null;
+        }
+        catch (Exception e)
+        {
+            var said = e.GetType().Name + ": " + string.Join(' ', e.Message.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            return said.Length > 220 ? said[..220] : said;
+        }
+    }
+
+    var got = new List<string?>();
+    if (together)
+        got.AddRange(await Task.WhenAll(videos.Select(Try)));
+    else
+        foreach (var id in videos)
+            got.Add(await Try(id));
+    var line = $"| {name} | {got.Count(why => why is null)} of 8 |";
+    Console.WriteLine(line + "\n    " + string.Join("\n    ", videos.Zip(got, (id, why) => $"{id}: {why ?? "arrived"}")));
+    summary += line + "\n";
+}
+if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { } path)
+    File.WriteAllText(path, summary);

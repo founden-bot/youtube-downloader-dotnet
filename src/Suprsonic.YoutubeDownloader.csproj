@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible Condition="'$(TargetFramework)' == 'net8.0'">true</IsAotCompatible>
+
+    <PackageId>Suprsonic.YoutubeDownloader</PackageId>
+    <Version>0.1.0</Version>
+    <Title>YouTube video downloader, also on servers</Title>
+    <Description>Download YouTube videos as one MP4 with picture and sound, up to 1080p, or as MP3, from any server: ASP.NET Core, Azure, AWS or a container. The calls of YoutubeExplode and YoutubeExplode.Converter with its own types, for where YouTube answers "Sign in to confirm you're not a bot" or 403. No FFmpeg, cookies or proxy. TikTok, Instagram, Facebook, X and Vimeo links work too. Uses the Suprsonic API: a key comes with 25 free credits.</Description>
+    <PackageTags>youtube;youtube-downloader;download;video;mp4;mp3;audio;youtubeexplode;aspnetcore;tiktok;instagram;no-ffmpeg</PackageTags>
+    <Authors>Suprsonic</Authors>
+    <Company>Suprsonic</Company>
+    <Copyright>Suprsonic</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://suprsonic.ai/integrations/dotnet</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <RepositoryUrl>https://github.com/founden-bot/youtube-downloader-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Its types are the ones these calls answer with, so your code keeps them. -->
+    <PackageReference Include="YoutubeExplode" Version="[6.6.4,7.0.0)" />
+    <None Include="../README.md;icon.png" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="Tests" />
+  </ItemGroup>
+</Project>
