@@ -48,6 +48,18 @@ A key comes with 25 free credits, enough for 8 videos, and needs no card:
 [get a key](https://suprsonic.ai/get-api-key?utm_source=nuget&utm_medium=readme). It is read from the environment variable
 `SUPRSONIC_API_KEY`, or given: `new YoutubeClient("omk_...")`.
 
+## What works on a server
+
+On 25 December 2026 we asked for eight public YouTube videos from eight of GitHub's cloud machines, with the lines of each package's
+README. [The runs are public](https://github.com/founden-bot/youtube-downloader-dotnet/actions/workflows/measure.yml):
+
+| Package | Videos that arrived, of 64 | What it said otherwise |
+|---|---|---|
+| `YoutubeExplode` 6.6.4 | 8, the same one on each machine | Sign in to confirm you're not a bot |
+| `Suprsonic.YoutubeDownloader` | 64 | |
+
+On a home connection YouTube is less strict, and YoutubeExplode is free: use it where it gets your videos. The two work together (below).
+
 ## In ASP.NET Core
 
 ```csharp
