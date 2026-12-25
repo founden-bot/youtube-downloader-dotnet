@@ -11,14 +11,20 @@ static async Task Begins(Stream stream, CancellationToken stop)
         throw new InvalidDataException("an empty file");
 }
 
-// The lines of its README: the stream with picture and sound, the best there is.
+// The lines of its README: the stream with picture and sound, or where a video has none, its picture and its sound apart,
+// which its Converter package joins with FFmpeg.
 static async Task YoutubeExplodes(string id, CancellationToken stop)
 {
     using var youtube = new YoutubeExplode.YoutubeClient();
     var manifest = await youtube.Videos.Streams.GetManifestAsync(id, stop);
-    var stream = manifest.GetMuxedStreams().TryGetWithHighestVideoQuality() ?? throw new InvalidDataException("no stream with picture and sound");
-    await using var file = await youtube.Videos.Streams.GetAsync(stream, stop);
-    await Begins(file, stop);
+    IStreamInfo?[] streams = manifest.GetMuxedStreams().TryGetWithHighestVideoQuality() is { } whole
+        ? [whole]
+        : [manifest.GetVideoOnlyStreams().TryGetWithHighestVideoQuality(), manifest.GetAudioOnlyStreams().TryGetWithHighestBitrate()];
+    foreach (var stream in streams)
+    {
+        await using var file = await youtube.Videos.Streams.GetAsync(stream ?? throw new InvalidDataException("no picture or no sound"), stop);
+        await Begins(file, stop);
+    }
 }
 
 static async Task Ours(string id, CancellationToken stop)
@@ -33,10 +39,10 @@ static string Version(Type type) => type.Assembly.GetName().Version!.ToString(3)
 
 var rows = new List<(string Name, Func<string, CancellationToken, Task> Get, bool Together)>
 {
-    ($"YoutubeExplode {Version(typeof(YoutubeExplode.YoutubeClient))}, a file with picture and sound", YoutubeExplodes, false), // one after another, as gently as can be
+    ($"YoutubeExplode {Version(typeof(YoutubeExplode.YoutubeClient))}, one file, or picture and sound apart", YoutubeExplodes, false), // one after another, as gently as can be
 };
 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SUPRSONIC_API_KEY")))
-    rows.Add(($"Suprsonic.YoutubeDownloader {Version(typeof(Suprsonic.YoutubeDownloader.YoutubeClient))}, a file with picture and sound", Ours, true));
+    rows.Add(($"Suprsonic.YoutubeDownloader {Version(typeof(Suprsonic.YoutubeDownloader.YoutubeClient))}, one file with picture and sound", Ours, true));
 
 var summary = "| Library | Arrived |\n|---|---|\n";
 foreach (var (name, get, together) in rows)
