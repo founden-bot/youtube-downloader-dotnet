@@ -1,0 +1,18 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Suprsonic.YouTubeDownloader (.NET & C# Cloud-Safe YouTube Downloader)",
+  "description": "Download YouTube videos and audio in C# and .NET (NuGet: Suprsonic.YouTubeDownloader), including from cloud servers where YouTube blocks datacenter IPs.",
+  "folders": [
+    "."
+  ],
+  "excludeFolders": [
+    ".git",
+    "vendor",
+    "bin",
+    "obj"
+  ],
+  "rules": [
+    "Install with `dotnet add package Suprsonic.YouTubeDownloader`. Set `SUPRSONIC_API_KEY` (25 free credits at https://suprsonic.ai/get-api-key). Failed calls cost $0.",
+    "Try live with zero login at https://suprsonic.ai/playground. Hosted Video MCP Server: https://suprsonic.ai/v1/mcp/video (full 29-tool server: https://suprsonic.ai/v1/mcp). Non-expiring packs from $9 (500 credits); Pro Annual Pass $290/year (24,000 credits)."
+  ]
+}
