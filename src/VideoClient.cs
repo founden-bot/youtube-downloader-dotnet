@@ -110,7 +110,7 @@ public class VideoClient
     /// <summary>The stream YouTube gives this machine by itself, when it is what was asked for and its bytes really come.</summary>
     private async Task<IStreamInfo?> FreeAsync(Ask ask, CancellationToken cancellationToken)
     {
-        if (!_client.OwnConnectionFirst || ask.Options.Start is not null || ask.Options.Format == "mp3" || VideoId.TryParse(ask.Link) is not { } id)
+        if (!_client.OwnConnectionFirst || Api.Shut is not null || ask.Options.Start is not null || ask.Options.Format == "mp3" || VideoId.TryParse(ask.Link) is not { } id)
             return null;
         try
         {
@@ -121,8 +121,9 @@ public class VideoClient
                     && s.VideoQuality.MaxHeight.ToString(CultureInfo.InvariantCulture) == ask.Options.Quality);
             return chosen is not null && await Api.AnswersAsync(chosen.Url, cancellationToken).ConfigureAwait(false) ? chosen : null;
         }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception e) when (!cancellationToken.IsCancellationRequested)
         {
+            Api.Refused(e);
             return null; // whatever YouTube says to this machine is only a reason to go on
         }
     }

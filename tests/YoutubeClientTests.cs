@@ -266,6 +266,25 @@ public class YoutubeClientTests
     }
 
     [Fact]
+    public async Task A_machine_YouTube_refuses_altogether_does_not_ask_it_at_every_video()
+    {
+        youtube.OwnConnectionFirst = true;
+        _web.Answers.Enqueue(Said("en", languages: "\"en\""));
+        _web.Answers.Enqueue(Said("en", languages: "\"en\""));
+        _web.Answers.Enqueue(Fake.Done());
+        await youtube.Videos.ClosedCaptions.GetManifestAsync(Zoo);
+        var asked = _web.Asked.Count(one => one == "youtube");
+        Assert.True(asked > 0);
+        Assert.Equal("en", (await youtube.Videos.ClosedCaptions.GetManifestAsync("dQw4w9WgXcQ")).Tracks.Single().Language.Code);
+        await youtube.Videos.GetFileAsync(Zoo);
+        Assert.Equal(asked, _web.Asked.Count(one => one == "youtube"));
+
+        var other = new Api("omk_test", null, Api.Home);
+        other.Refused(new VideoUnavailableException("Sign in to confirm you're not a bot.")); // one video's own refusal
+        Assert.Null(other.Shut);
+    }
+
+    [Fact]
     public async Task Captions_from_other_sites_none_at_all_and_a_track_of_YouTubes_own()
     {
         _web.Answers.Enqueue("""{"success":true,"data":{"title":"b","captions":null,"captions_languages":[]},"credits_used":1}""");

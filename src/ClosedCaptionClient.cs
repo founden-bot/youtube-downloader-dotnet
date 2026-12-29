@@ -20,8 +20,8 @@ public class ClosedCaptionClient
     /// <summary>The languages a video has captions in, by its link or its YouTube id. It is empty for a video without any.</summary>
     public async ValueTask<ClosedCaptionManifest> GetManifestAsync(string videoId, CancellationToken cancellationToken = default)
     {
-        Exception? refused = null;
-        if (VideoId.TryParse(videoId) is { } id)
+        var refused = _api.Shut;
+        if (refused is null && VideoId.TryParse(videoId) is { } id)
         {
             try
             {
@@ -30,6 +30,7 @@ public class ClosedCaptionClient
             catch (Exception e) when (!cancellationToken.IsCancellationRequested)
             {
                 refused = e; // whatever YouTube says to this machine is only a reason to go on
+                _api.Refused(e);
             }
         }
         var link = VideoClient.Link(videoId);

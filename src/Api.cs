@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using YoutubeExplode.Channels;
 using YoutubeExplode.Common;
+using YoutubeExplode.Exceptions;
 using YoutubeExplode.Playlists;
 using YoutubeExplode.Videos;
 using YoutubeExplode.Videos.ClosedCaptions;
@@ -22,6 +23,21 @@ internal sealed class Api(string? key, HttpClient? http, string address)
     public TimeSpan Pause { get; set; } = TimeSpan.FromSeconds(2);
 
     public HttpClient Http => http ?? Shared;
+
+    private volatile Tuple<Exception, DateTime>? _shut;
+
+    /// <summary>
+    /// What YouTube said when it refused this machine as a whole (403 or 429, whatever the video), for ten minutes. Asking such a
+    /// machine's YouTube again takes some ten seconds for every video and brings nothing.
+    /// </summary>
+    public Exception? Shut => _shut is { } one && DateTime.UtcNow < one.Item2 ? one.Item1 : null;
+
+    /// <summary>Keeps a refusal of the whole machine. "Not a bot" is about one video: the next may be free.</summary>
+    public void Refused(Exception why)
+    {
+        if (why is RequestLimitExceededException || (why is HttpRequestException && (why.Message.Contains("403") || why.Message.Contains("429"))))
+            _shut = Tuple.Create(why, DateTime.UtcNow.AddMinutes(10));
+    }
 
     public Task<Told> ListAsync(string link, CancellationToken cancellationToken) =>
         AskAsync("video/info", Write(json =>

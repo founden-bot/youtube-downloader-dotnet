@@ -9,9 +9,9 @@
 
     <PackageId>Suprsonic.YoutubeDownloader</PackageId>
     <Version>0.2.0</Version>
-    <Title>YouTube video downloader, also on servers</Title>
-    <Description>Download YouTube videos as one MP4 with picture and sound, up to 1080p, or as MP3, from any server: ASP.NET Core, Azure, AWS or a container. The calls of YoutubeExplode and YoutubeExplode.Converter with its own types, for where YouTube answers "Sign in to confirm you're not a bot" or 403. No FFmpeg, cookies or proxy. TikTok, Instagram, Facebook, X and Vimeo links work too. Uses the Suprsonic API: a key comes with 25 free credits.</Description>
-    <PackageTags>youtube;youtube-downloader;download;video;mp4;mp3;audio;youtubeexplode;aspnetcore;tiktok;instagram;no-ffmpeg</PackageTags>
+    <Title>YouTube video downloader and transcripts, also on servers</Title>
+    <Description>Download YouTube videos as one MP4 with picture and sound, up to 1080p, or as MP3, and get their transcripts or captions as text or SRT, from any server: ASP.NET Core, Azure, AWS or a container. The calls of YoutubeExplode and YoutubeExplode.Converter with its own types, for where YouTube answers "Sign in to confirm you're not a bot" or 403. No FFmpeg, cookies or proxy. TikTok, Instagram, Facebook, X and Vimeo links work too. Uses the Suprsonic API: a key comes with 25 free credits.</Description>
+    <PackageTags>youtube;youtube-downloader;download;video;mp4;mp3;audio;transcript;youtube-transcript;captions;subtitles;srt;youtubeexplode;aspnetcore;tiktok;instagram;no-ffmpeg</PackageTags>
     <Authors>Suprsonic</Authors>
     <Company>Suprsonic</Company>
     <Copyright>Suprsonic</Copyright>
