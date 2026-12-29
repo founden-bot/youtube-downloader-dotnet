@@ -3,6 +3,12 @@ name: The .NET libraries, measured
 
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: What is asked for
+        type: choice
+        options: [videos, captions]
+        default: videos
 
 permissions:
   contents: read
@@ -13,6 +19,8 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      # One machine after the other: together they would ask Suprsonic for more videos at one moment than any customer does.
+      max-parallel: 1
       matrix:
         machine: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
@@ -20,6 +28,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet run --project measure
+      - run: dotnet run --project measure -- "$WHAT"
         env:
           SUPRSONIC_API_KEY: ${{ secrets.SUPRSONIC_API_KEY }}
+          WHAT: ${{ inputs.what }}

@@ -7,13 +7,14 @@ using YoutubeExplode.Channels;
 using YoutubeExplode.Common;
 using YoutubeExplode.Playlists;
 using YoutubeExplode.Videos;
+using YoutubeExplode.Videos.ClosedCaptions;
 
 namespace Suprsonic.YoutubeDownloader;
 
 /// <summary>Suprsonic's API: one question, and its answer once there is one.</summary>
 internal sealed class Api(string? key, HttpClient? http, string address)
 {
-    public const string Home = "https://suprsonic.ai/v1", Version = "0.1.1";
+    public const string Home = "https://suprsonic.ai/v1", Version = "0.2.0";
     private const int Tries = 4, MostVideos = 200;
     private static readonly HttpClient Shared = new();
 
@@ -152,6 +153,11 @@ internal sealed class Told
         Filename = data.Text("filename");
         Quality = data.Text("quality");
         Secret = data.Text("secret");
+        if (data.Is("captions_languages") is { ValueKind: JsonValueKind.Array } languages)
+            CaptionLanguages = [.. languages.EnumerateArray().Select(one => one.GetString() ?? "").Where(one => one.Length > 0)];
+        if (data.Is("captions") is { ValueKind: JsonValueKind.Object } spoken && spoken.Is("lines") is { ValueKind: JsonValueKind.Array } lines)
+            Captions = new Spoken(((JsonElement?)spoken).Text("language") ?? "", spoken.Is("automatic")?.ValueKind == JsonValueKind.True,
+                [.. lines.EnumerateArray().Select(one => Line(one))]);
         if (data?.Is("videos") is { ValueKind: JsonValueKind.Array } videos)
             Videos = [.. videos.EnumerateArray().Select(one => new Told(one, 0))];
     }
@@ -163,6 +169,8 @@ internal sealed class Told
     public DateTimeOffset? ExpiresAt;
     public int Credits;
     public IReadOnlyList<Told> Videos = [];
+    public IReadOnlyList<string> CaptionLanguages = [];
+    public Spoken? Captions;
 
     public Author Author => new(new ChannelId(ChannelId ?? ""), Uploader ?? "");
 
@@ -182,6 +190,12 @@ internal sealed class Told
     {
         Url = DownloadUrl ?? "", ExpiresAt = ExpiresAt, Name = Filename, Title = Title, Duration = Duration, Quality = Quality, Credits = Credits,
     };
+
+    private static ClosedCaption Line(JsonElement line)
+    {
+        double start = line.Number("start") ?? 0, end = line.Number("end") ?? start;
+        return new ClosedCaption(((JsonElement?)line).Text("text") ?? "", TimeSpan.FromSeconds(start), TimeSpan.FromSeconds(Math.Max(0, end - start)), []);
+    }
 
     /// <summary>YouTube's own id, or for another site the link itself, which every call here takes too.</summary>
     private static VideoId Id(string link) => VideoId.TryParse(link) ?? new VideoId(link);

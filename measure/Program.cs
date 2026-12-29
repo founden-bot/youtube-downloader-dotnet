@@ -1,8 +1,12 @@
 // What YoutubeExplode and this package bring home from this machine: eight public videos, the first 200 KB of each file.
+// With the word "captions" behind it: the captions of eight public videos.
 // Run by hand on cloud servers (.github/workflows/measure.yml). Without a Suprsonic key the last row is left out.
 using YoutubeExplode.Videos.Streams;
 
-string[] videos = ["jNQXAC9IVRw", "aqz-KE-bpKQ", "dQw4w9WgXcQ", "k5Z7sFwFF7Q", "UF8uR6Z6KLc", "arj7oStGLkU", "YE7VzlLtp-4", "LXb3EKWsInQ"];
+var captions = args.Contains("captions");
+string[] videos = captions
+    ? ["jNQXAC9IVRw", "dQw4w9WgXcQ", "UF8uR6Z6KLc", "arj7oStGLkU", "2QlAMaARtwA", "D8iXZqJc1SU", "j3XQVArxLJY", "FPa4o9cjrUM"]
+    : ["jNQXAC9IVRw", "aqz-KE-bpKQ", "dQw4w9WgXcQ", "k5Z7sFwFF7Q", "UF8uR6Z6KLc", "arj7oStGLkU", "YE7VzlLtp-4", "LXb3EKWsInQ"];
 
 static async Task Begins(Stream stream, CancellationToken stop)
 {
@@ -35,21 +39,39 @@ static async Task Ours(string id, CancellationToken stop)
     await Begins(file, stop);
 }
 
+static async Task YoutubeExplodesCaptions(string id, CancellationToken stop)
+{
+    using var youtube = new YoutubeExplode.YoutubeClient();
+    var manifest = await youtube.Videos.ClosedCaptions.GetManifestAsync(id, stop);
+    if ((await youtube.Videos.ClosedCaptions.GetAsync(manifest.Tracks[0], stop)).Captions.Count == 0)
+        throw new InvalidDataException("no lines");
+}
+
+static async Task OurCaptions(string id, CancellationToken stop)
+{
+    using var youtube = new Suprsonic.YoutubeDownloader.YoutubeClient();
+    var manifest = await youtube.Videos.ClosedCaptions.GetManifestAsync(id, stop);
+    if ((await youtube.Videos.ClosedCaptions.GetAsync(manifest.Tracks[0], stop)).Captions.Count == 0)
+        throw new InvalidDataException("no lines");
+}
+
 static string Version(Type type) => type.Assembly.GetName().Version!.ToString(3);
 
 var rows = new List<(string Name, Func<string, CancellationToken, Task> Get, bool Together)>
 {
-    ($"YoutubeExplode {Version(typeof(YoutubeExplode.YoutubeClient))}, one file, or picture and sound apart", YoutubeExplodes, false), // one after another, as gently as can be
+    ($"YoutubeExplode {Version(typeof(YoutubeExplode.YoutubeClient))}, " + (captions ? "captions" : "one file, or picture and sound apart"),
+        captions ? YoutubeExplodesCaptions : YoutubeExplodes, false), // one after another, as gently as can be
 };
 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SUPRSONIC_API_KEY")))
-    rows.Add(($"Suprsonic.YoutubeDownloader {Version(typeof(Suprsonic.YoutubeDownloader.YoutubeClient))}, one file with picture and sound", Ours, true));
+    rows.Add(($"Suprsonic.YoutubeDownloader {Version(typeof(Suprsonic.YoutubeDownloader.YoutubeClient))}, " + (captions ? "captions" : "one file with picture and sound"),
+        captions ? OurCaptions : Ours, !captions));
 
 var summary = "| Library | Arrived |\n|---|---|\n";
 foreach (var (name, get, together) in rows)
 {
     async Task<string?> Try(string id)
     {
-        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(together ? 3 : 1));
+        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(together ? 3 : captions ? 2 : 1));
         try
         {
             await get(id, limit.Token);

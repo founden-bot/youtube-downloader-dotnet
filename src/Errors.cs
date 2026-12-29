@@ -24,6 +24,12 @@ public class SuprsonicException : YoutubeExplodeException, ISuprsonicError
     internal SuprsonicException(string message, Refusal? why = null) : base(message) =>
         (Code, Status, PaymentUrl, IsRetriable) = (why?.Code, why?.Status ?? 0, why?.PaymentUrl, why?.IsRetriable ?? false);
 
+    private SuprsonicException(string message, SuprsonicException same) : base(message) =>
+        (Code, Status, PaymentUrl, IsRetriable) = (same.Code, same.Status, same.PaymentUrl, same.IsRetriable);
+
+    /// <summary>The same, after what YouTube said first.</summary>
+    internal SuprsonicException After(string first) => new(first + Message, this);
+
     /// <inheritdoc />
     public string? Code { get; }
 

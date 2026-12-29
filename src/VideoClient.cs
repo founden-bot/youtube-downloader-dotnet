@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net.Http;
 using YoutubeExplode.Videos;
-using YoutubeExplode.Videos.ClosedCaptions;
 using YoutubeExplode.Videos.Streams;
 
 namespace Suprsonic.YoutubeDownloader;
@@ -16,6 +15,7 @@ public class VideoClient
     {
         (Api, _client, _own) = (api, client, own);
         Streams = new StreamClient(this, own);
+        ClosedCaptions = new ClosedCaptionClient(api, own);
     }
 
     internal Api Api { get; }
@@ -23,8 +23,8 @@ public class VideoClient
     /// <summary>A video's files as streams.</summary>
     public StreamClient Streams { get; }
 
-    /// <summary>YoutubeExplode's own captions, asked from your own connection.</summary>
-    public ClosedCaptionClient ClosedCaptions => _own.Videos.ClosedCaptions;
+    /// <summary>Captions and transcripts: free where YouTube gives them to your own connection, through Suprsonic where it does not.</summary>
+    public ClosedCaptionClient ClosedCaptions { get; }
 
     /// <summary>What is known of a video, by its link or its YouTube id (1 credit).</summary>
     public async ValueTask<Video> GetAsync(string videoId, CancellationToken cancellationToken = default)
