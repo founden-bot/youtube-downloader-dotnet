@@ -268,18 +268,21 @@ public class YoutubeClientTests
     [Fact]
     public async Task A_machine_YouTube_refuses_altogether_does_not_ask_it_at_every_video()
     {
-        youtube.OwnConnectionFirst = true;
+        var http = new HttpClient(_web);
+        var first = new YoutubeClient("omk_test", http);
+        var next = new YoutubeClient("omk_test", http) { OwnConnectionFirst = true }; // many programs make one for every video
         _web.Answers.Enqueue(Said("en", languages: "\"en\""));
         _web.Answers.Enqueue(Said("en", languages: "\"en\""));
         _web.Answers.Enqueue(Fake.Done());
-        await youtube.Videos.ClosedCaptions.GetManifestAsync(Zoo);
+        await first.Videos.ClosedCaptions.GetManifestAsync(Zoo);
         var asked = _web.Asked.Count(one => one == "youtube");
         Assert.True(asked > 0);
-        Assert.Equal("en", (await youtube.Videos.ClosedCaptions.GetManifestAsync("dQw4w9WgXcQ")).Tracks.Single().Language.Code);
-        await youtube.Videos.GetFileAsync(Zoo);
+        Assert.Equal("en", (await next.Videos.ClosedCaptions.GetManifestAsync("dQw4w9WgXcQ")).Tracks.Single().Language.Code);
+        await next.Videos.GetFileAsync(Zoo);
         Assert.Equal(asked, _web.Asked.Count(one => one == "youtube"));
 
-        var other = new Api("omk_test", null, Api.Home);
+        Assert.Null(youtube.Videos.Api.Shut); // another connection may still be let in
+        var other = new Api("omk_test", new HttpClient(_web), Api.Home);
         other.Refused(new VideoUnavailableException("Sign in to confirm you're not a bot.")); // one video's own refusal
         Assert.Null(other.Shut);
     }

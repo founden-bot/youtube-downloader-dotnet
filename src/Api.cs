@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using YoutubeExplode.Channels;
 using YoutubeExplode.Common;
@@ -24,19 +25,26 @@ internal sealed class Api(string? key, HttpClient? http, string address)
 
     public HttpClient Http => http ?? Shared;
 
-    private volatile Tuple<Exception, DateTime>? _shut;
+    private sealed class Refusal
+    {
+        public volatile Tuple<Exception, DateTime>? Last;
+    }
+
+    /// <summary>Kept with the connection and not with the client, since many programs make a new client for every video.</summary>
+    private static readonly ConditionalWeakTable<HttpClient, Refusal> Refusals = new();
 
     /// <summary>
     /// What YouTube said when it refused this machine as a whole (403 or 429, whatever the video), for ten minutes. Asking such a
     /// machine's YouTube again takes some ten seconds for every video and brings nothing.
     /// </summary>
-    public Exception? Shut => _shut is { } one && DateTime.UtcNow < one.Item2 ? one.Item1 : null;
+    public Exception? Shut =>
+        Refusals.TryGetValue(Http, out var refusal) && refusal.Last is { } last && DateTime.UtcNow < last.Item2 ? last.Item1 : null;
 
     /// <summary>Keeps a refusal of the whole machine. "Not a bot" is about one video: the next may be free.</summary>
     public void Refused(Exception why)
     {
         if (why is RequestLimitExceededException || (why is HttpRequestException && (why.Message.Contains("403") || why.Message.Contains("429"))))
-            _shut = Tuple.Create(why, DateTime.UtcNow.AddMinutes(10));
+            Refusals.GetValue(Http, _ => new Refusal()).Last = Tuple.Create(why, DateTime.UtcNow.AddMinutes(10));
     }
 
     public Task<Told> ListAsync(string link, CancellationToken cancellationToken) =>
