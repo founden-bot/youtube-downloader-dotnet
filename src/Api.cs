@@ -13,7 +13,7 @@ namespace Suprsonic.YoutubeDownloader;
 /// <summary>Suprsonic's API: one question, and its answer once there is one.</summary>
 internal sealed class Api(string? key, HttpClient? http, string address)
 {
-    public const string Home = "https://suprsonic.ai/v1", Version = "0.1.0";
+    public const string Home = "https://suprsonic.ai/v1", Version = "0.1.1";
     private const int Tries = 4, MostVideos = 200;
     private static readonly HttpClient Shared = new();
 
