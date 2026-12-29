@@ -67,13 +67,13 @@ A key comes with 25 free credits, enough for 8 videos or 25 transcripts, and nee
 ## What works on a server
 
 On 25 December 2026 we asked for eight public YouTube videos from eight of GitHub's cloud machines, with the lines of each package's
-README, and on 29 December for the captions of eight.
+README, and on 29 December, twice, for the captions of eight.
 [The runs are public](https://github.com/founden-bot/youtube-downloader-dotnet/actions/workflows/measure.yml):
 
 | Package | Videos that arrived, of 64 | Captions that arrived, of 64 | What it said otherwise |
 |---|---|---|---|
-| `YoutubeExplode` 6.6.4 | 8, the same one on each machine | 5 | Sign in to confirm you're not a bot, or 403 |
-| `Suprsonic.YoutubeDownloader` | 64 | 64 | |
+| `YoutubeExplode` 6.6.4 | 8, the same one on each machine | 5 and 8 | Sign in to confirm you're not a bot, or 403 |
+| `Suprsonic.YoutubeDownloader` | 64 | 64 and 64 | |
 
 On a home connection YouTube is less strict, and YoutubeExplode is free: use it where it gets your videos. The two work together (below).
 
