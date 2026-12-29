@@ -1,11 +1,11 @@
-# YouTube downloads in .NET, also on servers
+# YouTube downloads and transcripts in .NET, also on servers
 
-The calls of [YoutubeExplode](https://github.com/Tyrrrz/YoutubeExplode) and its Converter, giving one MP4 with picture and sound, also
-on servers and without FFmpeg.
+The calls of [YoutubeExplode](https://github.com/Tyrrrz/YoutubeExplode) and its Converter, giving one MP4 with picture and sound, or a
+video's captions as text or SRT, also on servers and without FFmpeg.
 
 [![NuGet](https://img.shields.io/nuget/v/Suprsonic.YoutubeDownloader)](https://www.nuget.org/packages/Suprsonic.YoutubeDownloader)
 
-C# code that gets YouTube videos on your own computer often stops once it runs on Azure, AWS or in a container:
+C# code that gets YouTube videos or their captions on your own computer often stops once it runs on Azure, AWS or in a container:
 
 ```
 VideoUnplayableException: Video '...' is unplayable. Reason: 'Sign in to confirm you're not a bot'.
@@ -38,25 +38,42 @@ The file is fetched by [Suprsonic's video download API](https://suprsonic.ai/api
 it does not matter whether YouTube lets your server in. There are no cookies, no proxy and no FFmpeg to look after. It runs on .NET 8 and
 newer, .NET Framework 4.6.1 and newer, and everything else with .NET Standard 2.0.
 
+## Transcripts and captions
+
+```csharp
+var tracks = await youtube.Videos.ClosedCaptions.GetManifestAsync("https://www.youtube.com/watch?v=jNQXAC9IVRw");
+var english = tracks.GetByLanguage("en"); // tracks.Tracks lists every language
+
+var captions = await youtube.Videos.ClosedCaptions.GetAsync(english);
+var transcript = string.Join(" ", captions.Captions.Select(line => line.Text)); // each line also has its Offset and Duration
+
+await youtube.Videos.ClosedCaptions.DownloadAsync(english, "video.srt");
+```
+
+YouTube is asked from your own connection first, and what it gives there is free. What it refuses your server comes through Suprsonic, for
+1 credit. Where YouTube refuses the whole machine (403 or 429), it is asked again after ten minutes, so you do not wait for that refusal
+at every video. A video without captions has no `Tracks`.
+
 ## Install
 
 ```bash
 dotnet add package Suprsonic.YoutubeDownloader
 ```
 
-A key comes with 25 free credits, enough for 8 videos, and needs no card:
+A key comes with 25 free credits, enough for 8 videos or 25 transcripts, and needs no card:
 [get a key](https://suprsonic.ai/get-api-key?utm_source=nuget&utm_medium=readme). It is read from the environment variable
 `SUPRSONIC_API_KEY`, or given: `new YoutubeClient("omk_...")`.
 
 ## What works on a server
 
 On 25 December 2026 we asked for eight public YouTube videos from eight of GitHub's cloud machines, with the lines of each package's
-README. [The runs are public](https://github.com/founden-bot/youtube-downloader-dotnet/actions/workflows/measure.yml):
+README, and on 29 December for the captions of eight.
+[The runs are public](https://github.com/founden-bot/youtube-downloader-dotnet/actions/workflows/measure.yml):
 
-| Package | Videos that arrived, of 64 | What it said otherwise |
-|---|---|---|
-| `YoutubeExplode` 6.6.4 | 8, the same one on each machine | Sign in to confirm you're not a bot |
-| `Suprsonic.YoutubeDownloader` | 64 | |
+| Package | Videos that arrived, of 64 | Captions that arrived, of 64 | What it said otherwise |
+|---|---|---|---|
+| `YoutubeExplode` 6.6.4 | 8, the same one on each machine | 5 | Sign in to confirm you're not a bot, or 403 |
+| `Suprsonic.YoutubeDownloader` | 64 | 64 | |
 
 On a home connection YouTube is less strict, and YoutubeExplode is free: use it where it gets your videos. The two work together (below).
 
@@ -86,7 +103,7 @@ app.MapGet("/video", async (string url, YoutubeClient youtube, CancellationToken
 - A stream whose connection breaks goes on where it stopped, and it can be sought in.
 - `o => o.SetQuality("720").SetPart(start, end)` gives a size, and that part of the video alone. `SetPreset` and `SetFFmpegPath` are
   accepted and not used.
-- `Search`, `Videos.ClosedCaptions` and live streams are YoutubeExplode's own, asked from your own connection.
+- `Search` and live streams are YoutubeExplode's own, asked from your own connection.
 - Playlists and channels give up to 200 videos. Private videos are not in it.
 - **More sites:** public TikTok, Instagram, Facebook, X and Vimeo links work in the same calls.
 
@@ -139,12 +156,14 @@ when YouTube has it with its sound, which is mostly 360p. Everything else comes 
 |---|---|
 | A video, whatever its length (up to 12 hours and 2 GB) | 3 credits |
 | Its sound only, as M4A or MP3 | 2 credits |
+| Its captions, where YouTube refuses your machine: the languages, with the lines of the one spoken | 1 credit |
+| Each other language you read, where YouTube refuses your machine | 1 credit |
 | `Videos.GetAsync`: its title, channel, length and views | 1 credit |
 | A playlist or a channel: up to 200 videos with their titles | 1 credit |
 | The same file again within an hour | nothing |
-| A video that does not arrive, or that your machine got by itself | nothing |
+| A video or captions that do not arrive, or that your machine got by itself | nothing |
 
-500 credits are $9 once, valid for 12 months: about 166 videos. Monthly plans bring a video to about $0.03
+500 credits are $9 once, valid for 12 months: about 166 videos or 500 transcripts. Monthly plans bring a video to about $0.03
 ([prices](https://suprsonic.ai/plans?utm_source=nuget&utm_medium=readme)). `VideoFile.Credits` says what a file cost.
 
 ## When something goes wrong
@@ -174,19 +193,3 @@ catch (Exception e) when (e is ISuprsonicError { Code: "insufficient_credits" or
   to support@suprsonic.ai or the [issues](https://github.com/founden-bot/youtube-downloader-dotnet/issues).
 
 MIT license.
-
-## Live Browser Tools, Agent Skills & Hugging Face Spaces
-
-Try Suprsonic capabilities directly in your browser (25 free credits on signup, no card; failed calls cost $0; keyless x402 & Stripe MPP available from `$0.01-$0.18/call`):
-
-- **Video & Audio:** [TikTok Downloader](https://suprsonic.ai/tiktok-video-downloader), [Facebook Downloader](https://suprsonic.ai/facebook-video-downloader), [Video Clipper](https://suprsonic.ai/video-clipper), [SRT/VTT Subtitle Generator](https://suprsonic.ai/subtitle-generator), [Video to Frames](https://suprsonic.ai/video-to-frames), [Audio Transcriber](https://suprsonic.ai/audio-transcriber), [Ad Breakdown](https://suprsonic.ai/ad-breakdown)
-- **Web Data & Enrichment:** [Email Verifier](https://suprsonic.ai/email-verifier), [Work Email Finder](https://suprsonic.ai/email-finder), [Phone Validator](https://suprsonic.ai/phone-validator), [Google Maps Scraper](https://suprsonic.ai/google-maps-scraper), [Company Enrichment](https://suprsonic.ai/company-enrichment), [Website Screenshot](https://suprsonic.ai/website-screenshot)
-- **Document AI & Media:** [Invoice OCR Parser](https://suprsonic.ai/invoice-parser), [Background Remover](https://suprsonic.ai/background-remover), [File Converter](https://suprsonic.ai/file-converter), [JSON Extractor](https://suprsonic.ai/json-extractor)
-- **Ecosystem:** [14 Agent Skills](https://github.com/founden-bot/suprsonic-skills) | [20 Live Hugging Face Spaces](https://huggingface.co/suprsonic) | [n8n Verified Node & 9 Blueprints](https://github.com/founden-bot/n8n-suprsonic-workflows)
-
-## Try Live (Zero Login), Hosted Video MCP & Pricing
-
-- **Zero-login browser playground:** [suprsonic.ai/playground](https://suprsonic.ai/playground?utm_source=github&utm_medium=youtube-downloader-dotnet)
-- **Hosted Video MCP Server (Claude Code, Cursor, Codex, OpenAI Agents):** `https://suprsonic.ai/v1/mcp/video` (full 29-tool server: `https://suprsonic.ai/v1/mcp`)
-- **9-Framework AI Agent Starter Cookbook:** [github.com/founden-bot/suprsonic-mcp-cookbook](https://github.com/founden-bot/suprsonic-mcp-cookbook)
-- **Pricing ($0 on failed downloads):** 25 free credits on email confirmation (no card) at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=github&utm_medium=youtube-downloader-dotnet), prepaid packs (valid for 12 months) from [$9 Starter Pack (500 credits)](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=github&utm_medium=youtube-downloader-dotnet), Pro $29/mo (7-day / 300-credit free trial) at [suprsonic.ai/plans](https://suprsonic.ai/plans), or [$290 Pro Annual Pass (24,000 credits)](https://suprsonic.ai/get-api-key?buy_pack=annual_pro_290&utm_source=github&utm_medium=youtube-downloader-dotnet).
